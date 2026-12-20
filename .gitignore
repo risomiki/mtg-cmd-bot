@@ -1,0 +1,28 @@
+# Forge本体（独立したGitリポジトリとして管理。ルート直下のみ除外）
+/forge/
+
+# シミュレーション出力ログ・分析レポート・観戦リプレイ（パブリック誤公開・肥大化防止）
+logs/*
+!logs/.gitkeep
+reports/*
+!reports/.gitkeep
+viewer/replays/*
+!viewer/replays/.gitkeep
+
+# 環境変数・シークレット
+.env
+.env.*
+!.env.example
+
+# 一時クラウド実行ディレクトリ
+tmp_cloud_job/
+
+# OS / IDE / ビルド一時ファイル
+.DS_Store
+Thumbs.db
+.idea/
+*.iml
+.vscode/
+__pycache__/
+node_modules/
+*.log

@@ -1,0 +1,79 @@
+name: Run Commander Simulation Job
+
+on:
+  workflow_dispatch:
+    inputs:
+      job_id:
+        description: "Supabase public.sim_jobs UUID to execute"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sim-job-${{ inputs.job_id }}
+  cancel-in-progress: false
+
+jobs:
+  simulate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout MtgCmdBot
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Resolve latest Forge bundle checksum
+        id: bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          gh release download forge-bundle-latest -p forge-commander-bundle.sha256 -O /tmp/forge-commander-bundle.sha256 --clobber
+          SHA=$(awk '{print $1}' /tmp/forge-commander-bundle.sha256)
+          echo "sha=${SHA}" >> "$GITHUB_OUTPUT"
+
+      - name: Restore Forge bundle cache
+        id: cache-bundle
+        uses: actions/cache@v4
+        with:
+          path: forge-bundle
+          key: forge-bundle-${{ steps.bundle.outputs.sha }}
+
+      - name: Download & extract Forge bundle on cache miss
+        if: steps.cache-bundle.outputs.cache-hit != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          gh release download forge-bundle-latest -p forge-commander-bundle.tar.gz -O /tmp/forge-commander-bundle.tar.gz --clobber
+          EXPECTED=$(awk '{print $1}' /tmp/forge-commander-bundle.sha256)
+          ACTUAL=$(sha256sum /tmp/forge-commander-bundle.tar.gz | awk '{print $1}')
+          if [ "${EXPECTED}" != "${ACTUAL}" ]; then
+            echo "ERROR: Bundle checksum mismatch" >&2
+            exit 1
+          fi
+          rm -rf forge-bundle
+          tar -xzf /tmp/forge-commander-bundle.tar.gz
+          rm -f /tmp/forge-commander-bundle.tar.gz
+
+      - name: Execute simulation job (logs contain metadata only)
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SIM_JOB_ID: ${{ inputs.job_id }}
+          SIM_STORAGE_BUCKET: sim-artifacts
+          FORGE_XMX: 4096m
+        run: node scripts/run_cloud_job.mjs

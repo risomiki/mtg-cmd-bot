@@ -1,0 +1,23 @@
+{
+  "id": "hunter",
+  "name": "最強ハンター",
+  "description": "盤面で最も有利なプレイヤー（魔王）を徹底的に狙い撃ち、積極的に圧力をかける。",
+  "baseForgeProfile": "Default",
+  "personality": {
+    "aggression": 0.75,
+    "stealth": 0.20,
+    "vengefulness": 0.25,
+    "cooperation": 0.90,
+    "randomness": 0.08
+  },
+  "weights": {
+    "threatBoardWeight": 1.25,
+    "threatLifeWeight": 0.6,
+    "grudgeDamageWeight": 8.0,
+    "grudgeRemovalWeight": 30.0,
+    "grudgeDecayPerTurn": 0.80,
+    "leaderFocusBonus": 260.0,
+    "stealthBoardLeadRatio": 1.50,
+    "stealthMinCreatures": 5
+  }
+}

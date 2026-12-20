@@ -1,0 +1,23 @@
+{
+  "id": "cautious",
+  "name": "慎重派",
+  "description": "守りを固めながら目立たず立ち回り、脅威を見極めてから動く慎重なプレイヤー。",
+  "baseForgeProfile": "Cautious",
+  "personality": {
+    "aggression": 0.25,
+    "stealth": 0.80,
+    "vengefulness": 0.35,
+    "cooperation": 0.70,
+    "randomness": 0.10
+  },
+  "weights": {
+    "threatBoardWeight": 1.0,
+    "threatLifeWeight": 0.7,
+    "grudgeDamageWeight": 10.0,
+    "grudgeRemovalWeight": 40.0,
+    "grudgeDecayPerTurn": 0.85,
+    "leaderFocusBonus": 180.0,
+    "stealthBoardLeadRatio": 1.20,
+    "stealthMinCreatures": 3
+  }
+}

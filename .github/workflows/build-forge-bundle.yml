@@ -1,0 +1,110 @@
+name: Build Forge Commander Bundle
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "forge-ext/**"
+      - "scripts/apply_forge_ext.mjs"
+      - ".github/workflows/build-forge-bundle.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-forge-bundle
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout MtgCmdBot
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Checkout upstream Card-Forge/forge at pinned commit
+        shell: bash
+        run: |
+          COMMIT=$(tr -d '[:space:]' < forge-ext/forge-commit.txt)
+          echo "Fetching Card-Forge/forge @ ${COMMIT}"
+          mkdir -p forge
+          git -C forge init
+          git -C forge remote add origin https://github.com/Card-Forge/forge.git
+          git -C forge fetch --depth 1 origin "${COMMIT}"
+          git -C forge checkout FETCH_HEAD
+
+      - name: Apply MtgCmdBot Forge customizations
+        run: node scripts/apply_forge_ext.mjs --forge-dir forge --strict
+
+      - name: Build Forge JAR (headless desktop assembly)
+        working-directory: forge
+        run: mvn -B package -pl forge-gui-desktop -am -DskipTests
+
+      - name: Package minimal Forge bundle
+        shell: bash
+        run: |
+          rm -rf forge-bundle
+          mkdir -p forge-bundle/forge-gui
+
+          JAR=$(find forge/forge-gui-desktop/target -maxdepth 1 -name 'forge-gui-desktop-*-jar-with-dependencies.jar' | head -n 1)
+          if [ -z "${JAR}" ]; then
+            echo "ERROR: Built Forge JAR not found" >&2
+            exit 1
+          fi
+          cp "${JAR}" forge-bundle/forge-commander.jar
+          cp forge-ext/forge-commit.txt forge-bundle/forge-commit.txt
+
+          # Copy forge-gui/res excluding large non-simulation assets (adventure/music/unused locales)
+          rsync -a \
+            --exclude='adventure/' \
+            --exclude='music/' \
+            --exclude='skins/' \
+            --exclude='languages/cardnames-de-*' \
+            --exclude='languages/cardnames-es-*' \
+            --exclude='languages/cardnames-fr-*' \
+            --exclude='languages/cardnames-it-*' \
+            --exclude='languages/cardnames-ko-*' \
+            --exclude='languages/cardnames-pt-*' \
+            --exclude='languages/cardnames-zh-*' \
+            forge/forge-gui/res forge-bundle/forge-gui/
+
+          tar -czf forge-commander-bundle.tar.gz forge-bundle
+          sha256sum forge-commander-bundle.tar.gz > forge-commander-bundle.sha256
+          ls -lh forge-commander-bundle.tar.gz forge-commander-bundle.sha256
+
+      - name: Publish bundle to GitHub Release (forge-bundle-latest)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          TAG="forge-bundle-latest"
+          COMMIT=$(tr -d '[:space:]' < forge-ext/forge-commit.txt)
+          NOTES="Prebuilt Forge Commander headless bundle (upstream commit ${COMMIT}, MtgCmdBot commit ${GITHUB_SHA::7})."
+
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" forge-commander-bundle.tar.gz forge-commander-bundle.sha256 --clobber
+            gh release edit "${TAG}" --notes "${NOTES}"
+          else
+            gh release create "${TAG}" \
+              forge-commander-bundle.tar.gz \
+              forge-commander-bundle.sha256 \
+              --title "Forge Commander Bundle (Latest)" \
+              --notes "${NOTES}" \
+              --latest=false
+          fi

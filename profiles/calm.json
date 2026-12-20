@@ -1,0 +1,23 @@
+{
+  "id": "calm",
+  "name": "冷静",
+  "description": "感情に流されず盤面と脅威度を冷静に評価し、ヘイト管理と協調のバランスを取る。",
+  "baseForgeProfile": "Default",
+  "personality": {
+    "aggression": 0.45,
+    "stealth": 0.65,
+    "vengefulness": 0.45,
+    "cooperation": 0.75,
+    "randomness": 0.05
+  },
+  "weights": {
+    "threatBoardWeight": 1.1,
+    "threatLifeWeight": 0.8,
+    "grudgeDamageWeight": 12.0,
+    "grudgeRemovalWeight": 50.0,
+    "grudgeDecayPerTurn": 0.88,
+    "leaderFocusBonus": 200.0,
+    "stealthBoardLeadRatio": 1.25,
+    "stealthMinCreatures": 4
+  }
+}

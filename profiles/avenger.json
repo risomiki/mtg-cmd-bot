@@ -1,0 +1,23 @@
+{
+  "id": "avenger",
+  "name": "復讐鬼",
+  "description": "自分を攻撃・妨害した相手を絶対に許さず、執拗に報復し続ける。",
+  "baseForgeProfile": "Reckless",
+  "personality": {
+    "aggression": 0.65,
+    "stealth": 0.35,
+    "vengefulness": 0.95,
+    "cooperation": 0.20,
+    "randomness": 0.10
+  },
+  "weights": {
+    "threatBoardWeight": 0.85,
+    "threatLifeWeight": 0.9,
+    "grudgeDamageWeight": 22.0,
+    "grudgeRemovalWeight": 90.0,
+    "grudgeDecayPerTurn": 0.95,
+    "leaderFocusBonus": 120.0,
+    "stealthBoardLeadRatio": 1.45,
+    "stealthMinCreatures": 5
+  }
+}

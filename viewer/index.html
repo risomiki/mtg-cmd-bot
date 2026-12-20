@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MtgCmdBot Studio — 統率者戦Bot育成・実行・観戦コンソール</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-icon">⚔️</span>
+        <div>
+          <h1>MtgCmdBot Studio</h1>
+          <p class="brand-sub">MTG統率者戦 自律Bot セットアップ・育成・観戦コンソール</p>
+        </div>
+      </div>
+      <nav class="studio-nav" role="tablist" aria-label="メインナビゲーション">
+        <button class="nav-tab active" data-tab="run" type="button">🎮 セットアップ＆実行 <span id="navJobBadge" class="nav-dot hidden"></span></button>
+        <button class="nav-tab" data-tab="decks" type="button">🃏 デッキ管理</button>
+        <button class="nav-tab" data-tab="profiles" type="button">🤖 Bot性格</button>
+        <button class="nav-tab" data-tab="reports" type="button">📊 分析レポート</button>
+        <button class="nav-tab" data-tab="spectator" type="button">🎬 観戦ビューワー</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- ==================== TAB 1: SETUP & RUN ==================== -->
+    <section id="tab-run" class="tab-panel active">
+      <div class="panel studio-card">
+        <div class="panel-title">
+          <span>🪑 4人卓セットアップ（デッキ × Bot性格）</span>
+          <div class="inline-actions">
+            <button id="btnShuffleBots" class="btn btn-secondary" type="button">🎲 性格シャッフル</button>
+            <button id="btnRotateSetup" class="btn btn-secondary" type="button">🔄 席順を1つ回す</button>
+          </div>
+        </div>
+        <div id="setupSeatsGrid" class="table-grid"></div>
+      </div>
+
+      <div class="panel studio-card">
+        <div class="panel-title"><span>⚙️ シミュレーション実行設定</span></div>
+        <div class="form-grid">
+          <label class="form-field">
+            <span>バッチ名（空欄で自動命名）</span>
+            <input id="runBatchName" class="form-input" type="text" placeholder="例: precon_test_01" />
+          </label>
+          <label class="form-field">
+            <span>試合数</span>
+            <div class="inline-actions">
+              <input id="runGames" class="form-input" type="number" min="1" max="50" value="1" style="width:86px" />
+              <button class="btn btn-chip" data-games="1" type="button">1試合</button>
+              <button class="btn btn-chip" data-games="4" type="button">4試合</button>
+              <button class="btn btn-chip" data-games="10" type="button">10試合</button>
+              <button class="btn btn-chip" data-games="20" type="button">20試合</button>
+            </div>
+          </label>
+          <label class="form-field">
+            <span>評価ブラケット</span>
+            <select id="runBracket" class="control-select">
+              <option value="1">Bracket 1 (Exhibition / テーマ重視)</option>
+              <option value="2" selected>Bracket 2 (Battlecruiser / 旧Core)</option>
+              <option value="3">Bracket 3 (Clash / 旧Upgraded)</option>
+              <option value="4">Bracket 4 (High-Power)</option>
+              <option value="5">Bracket 5 (Unlimited / cEDH)</option>
+            </select>
+          </label>
+          <label class="form-field">
+            <span>1試合タイムアウト（秒）</span>
+            <input id="runTimeout" class="form-input" type="number" min="30" max="600" value="180" />
+          </label>
+          <label class="form-field">
+            <span>乱数シード（任意・再現用）</span>
+            <input id="runSeed" class="form-input" type="number" placeholder="空欄でランダム" />
+          </label>
+          <div class="form-field checkbox-stack">
+            <label class="checkbox-label">
+              <input id="runRotateSeats" type="checkbox" />
+              <span>席順ローテーション（4試合以上で先手バイアス除去）</span>
+            </label>
+            <label class="checkbox-label">
+              <input id="runAutoReplay" type="checkbox" checked />
+              <span>完了時に第1試合の観戦リプレイを自動生成</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="run-cta-bar">
+          <button id="btnStartSim" class="btn btn-primary btn-lg" type="button">▶ シミュレーション開始</button>
+          <button id="btnStopSim" class="btn btn-danger hidden" type="button">⏹ 実行を停止</button>
+          <span id="runStatusText" class="status-text">待機中</span>
+        </div>
+      </div>
+
+      <!-- Live Progress & Console -->
+      <div id="jobProgressCard" class="panel studio-card hidden">
+        <div class="panel-title">
+          <span id="jobProgressTitle">⏳ 実行中...</span>
+          <span id="jobProgressCount" class="badge badge-gold">0 / 0 試合</span>
+        </div>
+        <div class="progress-track">
+          <div id="jobProgressBar" class="progress-fill" style="width:0%"></div>
+        </div>
+        <div id="jobResultActions" class="inline-actions hidden" style="margin:12px 0;">
+          <button id="btnOpenJobReport" class="btn btn-primary" type="button">📊 分析レポートを見る</button>
+          <button id="btnOpenJobReplay" class="btn btn-secondary hidden" type="button">🎬 第1試合を観戦する</button>
+        </div>
+        <pre id="jobConsole" class="console-box"></pre>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: DECKS ==================== -->
+    <section id="tab-decks" class="tab-panel hidden">
+      <div class="panel studio-card">
+        <div class="panel-title">
+          <span>📚 登録済みデッキ（<code>decks/*.dck</code>）</span>
+          <button id="btnRefreshDecks" class="btn btn-secondary" type="button">🔄 再読込</button>
+        </div>
+        <div id="decksListGrid" class="decks-grid"></div>
+      </div>
+
+      <div class="panel studio-card">
+        <div class="panel-title"><span>📥 デッキインポート（Moxfield / MTG Vault テキスト → .dck 変換＆検証）</span></div>
+        <p class="helper-text">英語カード名リスト（例：<code>1 Sol Ring</code> や <code>1 Sol Ring (CMM) 123</code>）を貼り付けると、Forge のカードDBと照合して <code>decks/</code> に保存します。</p>
+        <div class="form-grid" style="margin-bottom:12px;">
+          <label class="form-field">
+            <span>保存ファイル名（半角英数字）</span>
+            <input id="impFileName" class="form-input" type="text" placeholder="例: precon_bloomburrow_peace" />
+          </label>
+          <label class="form-field">
+            <span>デッキ表示名</span>
+            <input id="impDeckName" class="form-input" type="text" placeholder="例: Peace Offering (BLC)" />
+          </label>
+          <label class="form-field">
+            <span>統率者（テキスト内に [Commander] がある場合は空欄可）</span>
+            <input id="impCommander" class="form-input" type="text" placeholder="例: Ms. Bumbleflower" />
+          </label>
+        </div>
+        <label class="form-field" style="margin-bottom:12px;">
+          <span>デッキリスト本文</span>
+          <textarea id="impRawText" class="form-textarea" rows="10" placeholder="[Commander]&#10;1 Ms. Bumbleflower&#10;[Main]&#10;1 Sol Ring&#10;1 Command Tower&#10;..."></textarea>
+        </label>
+        <div class="inline-actions">
+          <button id="btnValidateDeck" class="btn btn-secondary" type="button">🔍 検証プレビュー</button>
+          <button id="btnSaveDeck" class="btn btn-primary" type="button">💾 decks/ に保存</button>
+        </div>
+        <div id="impResultBox" class="import-result hidden"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: BOT PROFILES ==================== -->
+    <section id="tab-profiles" class="tab-panel hidden">
+      <div class="panel studio-card">
+        <div class="panel-title">
+          <span>🤖 Bot 性格パラメータ編集（<code>profiles/*.json</code>）</span>
+          <div class="inline-actions">
+            <select id="historySelect" class="control-select" aria-label="世代スナップショット"></select>
+            <button id="btnRollbackProfile" class="btn btn-secondary" type="button">↩ この世代へ復元</button>
+          </div>
+        </div>
+        <p class="helper-text">保存すると自動的に <code>profiles/history/</code> へ世代バックアップが作成されます。</p>
+        <div id="profilesGrid" class="profiles-grid"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: ANALYTICS REPORTS ==================== -->
+    <section id="tab-reports" class="tab-panel hidden">
+      <div class="panel studio-card">
+        <div class="panel-title">
+          <span>📊 バッチ評価・育成レポート</span>
+          <div class="inline-actions">
+            <select id="reportSelect" class="control-select" aria-label="レポート選択"></select>
+            <button id="btnRefreshReports" class="btn btn-secondary" type="button">🔄 再読込</button>
+          </div>
+        </div>
+        <div id="reportEmpty" class="empty-state hidden">まだ分析レポートがありません。「セットアップ＆実行」からシミュレーションを実行してください。</div>
+        <div id="reportBody" class="hidden">
+          <div id="reportVerdictBanner" class="hero-card" style="margin-bottom:16px;"></div>
+
+          <h4 class="sub-heading">1. ブラケット評価スコアカード</h4>
+          <div id="reportScorecardTable" class="table-wrap"></div>
+
+          <h4 class="sub-heading">2. Bot プレイング分析＆ルールベース改善案</h4>
+          <div id="reportBotsTable" class="table-wrap"></div>
+          <div id="reportPatchBox" class="patch-box"></div>
+
+          <h4 class="sub-heading">3. デッキ構築分析（事故率・抜き候補・活躍カード）</h4>
+          <div id="reportDecksTable" class="table-wrap"></div>
+
+          <h4 class="sub-heading">4. LLM連携プロンプト＆観戦リプレイ生成</h4>
+          <div class="inline-actions" style="margin-bottom:14px;">
+            <button id="btnCopyBotPrompt" class="btn btn-secondary" type="button">📋 Bot育成プロンプトをコピー</button>
+            <button id="btnCopyDeckPrompt" class="btn btn-secondary" type="button">📋 デッキ改造プロンプトをコピー</button>
+            <span id="copyFeedback" class="status-text"></span>
+          </div>
+          <div id="reportGamesTable" class="table-wrap"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: SPECTATOR VIEWER ==================== -->
+    <section id="tab-spectator" class="tab-panel hidden">
+      <div class="panel studio-card spectator-toolbar">
+        <div class="topbar-controls">
+          <select id="replaySelect" class="control-select" aria-label="リプレイ選択"></select>
+          <label class="btn btn-secondary file-btn">
+            📂 JSONを開く
+            <input type="file" id="fileInput" accept=".json" hidden />
+          </label>
+          <div class="mode-toggle" role="group" aria-label="表示モード">
+            <button id="btnModeSingle" class="btn btn-tab active" type="button">ラウンド別</button>
+            <button id="btnModeAll" class="btn btn-tab" type="button">全ラウンド一覧</button>
+            <button id="btnModeBoard" class="btn btn-tab" type="button">🗺️ 俯瞰ボード</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="emptyState" class="empty-state hidden">
+        <p>観戦リプレイが見つかりません。「セットアップ＆実行」または「分析レポート」から観戦リプレイを生成してください。</p>
+      </div>
+
+      <div id="viewerContent" class="hidden">
+        <section class="hero-card">
+          <div class="hero-badges" id="heroBadges"></div>
+          <h2 id="matchTitle" class="match-title"></h2>
+          <p id="matchSummary" class="match-summary"></p>
+          <blockquote id="mvpQuote" class="mvp-quote"></blockquote>
+        </section>
+
+        <section id="tableStatusSection" class="section-block">
+          <div class="section-head">
+            <h3>🪑 4人卓ステータス（<span id="tableRoundLabel">Round 1</span>）</h3>
+            <span id="tableLeaderBanner" class="leader-banner hidden"></span>
+          </div>
+          <div id="tableGrid" class="table-grid"></div>
+        </section>
+
+        <section id="playbackBar" class="playback-bar">
+          <div class="playback-buttons">
+            <button id="btnFirst" class="btn btn-icon" title="最初のラウンド">⏮</button>
+            <button id="btnPrev" class="btn btn-icon" title="前のラウンド (←)">◀ 前へ</button>
+            <button id="btnPlay" class="btn btn-primary" title="自動再生 (Space)">▶ 自動再生</button>
+            <button id="btnNext" class="btn btn-icon" title="次のラウンド (→)">次へ ▶</button>
+            <button id="btnLast" class="btn btn-icon" title="最終ラウンド">⏭</button>
+            <span class="shortcut-hint">←/→: 移動　Space: 自動再生</span>
+          </div>
+          <div id="roundPills" class="round-pills"></div>
+        </section>
+
+        <section id="singleStage" class="broadcast-stage"></section>
+        <section id="allRoundsStage" class="all-rounds-stage hidden"></section>
+        <section id="boardStage" class="board-stage hidden"></section>
+
+        <section class="section-block">
+          <details class="stats-details">
+            <summary>📊 試合サマリー＆デッキ・カード稼働詳細（観戦後データ）</summary>
+            <div id="postGameStats" class="postgame-grid"></div>
+          </details>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>MtgCmdBot Studio — Forge Commander AI + Bracket Analytics + Spectator Viewer</span>
+  </footer>
+
+  <script src="card_i18n.js"></script>
+  <script src="board.js"></script>
+  <script src="app.js"></script>
+  <script src="studio.js"></script>
+</body>
+</html>

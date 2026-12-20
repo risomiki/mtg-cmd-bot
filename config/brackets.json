@@ -1,0 +1,270 @@
+{
+  "schemaVersion": "2.0",
+  "updatedAt": "2026-12-20",
+  "notes": "WotC Commander Brackets 最新改定準拠（1: Exhibition / 2: Battlecruiser / 3: Clash / 4: High-Power / 5: Unlimited、Game Changers上限・永続ファストマナ上限・想定ターン数を反映）",
+  "defaultBracket": 2,
+  "brackets": {
+    "1": {
+      "name": "Bracket 1 (Exhibition / テーマ重視)",
+      "description": "テーマ性・表現重視の超カジュアル帯。9ターン以上のゆったりした展開を想定。Game Changers 0枚、2枚コンボ・土地破壊禁止。",
+      "rounds": {
+        "idealMin": 9,
+        "idealMax": 14,
+        "tooFastMax": 7,
+        "tooSlowMin": 18,
+        "maxTooFastRate": 0.10,
+        "maxTooSlowRate": 0.25
+      },
+      "winRate": {
+        "target": 0.25,
+        "acceptableMin": 0.10,
+        "acceptableMax": 0.45,
+        "maxSpread": 0.35,
+        "maxDrawRate": 0.20
+      },
+      "elimination": {
+        "earlyEliminationMaxRound": 7,
+        "maxEarlyEliminationGameRate": 0.15,
+        "maxSinglePlayerEarlyElimShare": 0.55,
+        "maxAvgWaitAfterFirstElimRounds": 4.5
+      },
+      "deckHealth": {
+        "maxManaScrewRate": 0.25,
+        "maxColorScrewRate": 0.15,
+        "recommendedLandMin": 35,
+        "recommendedLandMax": 41,
+        "stuckCardMinGames": 2,
+        "stuckCardMinAvgTurnsHeld": 3.0
+      },
+      "maxGameChangers": 0,
+      "maxPermanentFastMana": 0
+    },
+    "2": {
+      "name": "Bracket 2 (Battlecruiser / 旧Core・構築済み相当)",
+      "description": "段階的な盤面構築と殴り合い・駆け引きを楽しむカジュアル帯。脱落まで約8ターン前後のセットアップを想定。Game Changers 0枚、2枚コンボ・全体土地破壊禁止。",
+      "rounds": {
+        "idealMin": 8,
+        "idealMax": 12,
+        "tooFastMax": 6,
+        "tooSlowMin": 16,
+        "maxTooFastRate": 0.10,
+        "maxTooSlowRate": 0.20
+      },
+      "winRate": {
+        "target": 0.25,
+        "acceptableMin": 0.10,
+        "acceptableMax": 0.45,
+        "maxSpread": 0.35,
+        "maxDrawRate": 0.15
+      },
+      "elimination": {
+        "earlyEliminationMaxRound": 6,
+        "maxEarlyEliminationGameRate": 0.20,
+        "maxSinglePlayerEarlyElimShare": 0.55,
+        "maxAvgWaitAfterFirstElimRounds": 4.0
+      },
+      "deckHealth": {
+        "maxManaScrewRate": 0.25,
+        "maxColorScrewRate": 0.15,
+        "recommendedLandMin": 34,
+        "recommendedLandMax": 40,
+        "stuckCardMinGames": 2,
+        "stuckCardMinAvgTurnsHeld": 3.0
+      },
+      "maxGameChangers": 0,
+      "maxPermanentFastMana": 0
+    },
+    "3": {
+      "name": "Bracket 3 (Clash / 旧Upgraded・中速強化帯)",
+      "description": "強化された統率者デッキ帯。脱落まで約7ターン前後を想定。Game Changers 最大3枚まで可（ただし永続ファストマナ系は0枚）、2枚無限コンボ・全体土地破壊は不可。",
+      "rounds": {
+        "idealMin": 7,
+        "idealMax": 10,
+        "tooFastMax": 5,
+        "tooSlowMin": 14,
+        "maxTooFastRate": 0.10,
+        "maxTooSlowRate": 0.20
+      },
+      "winRate": {
+        "target": 0.25,
+        "acceptableMin": 0.10,
+        "acceptableMax": 0.45,
+        "maxSpread": 0.35,
+        "maxDrawRate": 0.15
+      },
+      "elimination": {
+        "earlyEliminationMaxRound": 5,
+        "maxEarlyEliminationGameRate": 0.25,
+        "maxSinglePlayerEarlyElimShare": 0.55,
+        "maxAvgWaitAfterFirstElimRounds": 3.5
+      },
+      "deckHealth": {
+        "maxManaScrewRate": 0.20,
+        "maxColorScrewRate": 0.12,
+        "recommendedLandMin": 33,
+        "recommendedLandMax": 39,
+        "stuckCardMinGames": 2,
+        "stuckCardMinAvgTurnsHeld": 3.0
+      },
+      "maxGameChangers": 3,
+      "maxPermanentFastMana": 0
+    },
+    "4": {
+      "name": "Bracket 4 (High-Power / ハイパワー帯)",
+      "description": "最適化されたハイパワー帯。約5ターン前後での決着を想定。Game Changers 最大6枚（うち永続ファストマナ最大3枚）、2枚コンボ・追加ターン可、全体土地破壊は不可。",
+      "rounds": {
+        "idealMin": 5,
+        "idealMax": 8,
+        "tooFastMax": 3,
+        "tooSlowMin": 12,
+        "maxTooFastRate": 0.15,
+        "maxTooSlowRate": 0.20
+      },
+      "winRate": {
+        "target": 0.25,
+        "acceptableMin": 0.10,
+        "acceptableMax": 0.45,
+        "maxSpread": 0.35,
+        "maxDrawRate": 0.15
+      },
+      "elimination": {
+        "earlyEliminationMaxRound": 3,
+        "maxEarlyEliminationGameRate": 0.25,
+        "maxSinglePlayerEarlyElimShare": 0.55,
+        "maxAvgWaitAfterFirstElimRounds": 3.0
+      },
+      "deckHealth": {
+        "maxManaScrewRate": 0.18,
+        "maxColorScrewRate": 0.10,
+        "recommendedLandMin": 30,
+        "recommendedLandMax": 37,
+        "stuckCardMinGames": 2,
+        "stuckCardMinAvgTurnsHeld": 3.0
+      },
+      "maxGameChangers": 6,
+      "maxPermanentFastMana": 3
+    },
+    "5": {
+      "name": "Bracket 5 (Unlimited / cEDH)",
+      "description": "競技統率者戦（cEDH）。ターン制限・Game Changers上限・ファストマナ制限なし。",
+      "rounds": {
+        "idealMin": 2,
+        "idealMax": 6,
+        "tooFastMax": 0,
+        "tooSlowMin": 10,
+        "maxTooFastRate": 1.0,
+        "maxTooSlowRate": 0.25
+      },
+      "winRate": {
+        "target": 0.25,
+        "acceptableMin": 0.10,
+        "acceptableMax": 0.45,
+        "maxSpread": 0.35,
+        "maxDrawRate": 0.15
+      },
+      "elimination": {
+        "earlyEliminationMaxRound": 1,
+        "maxEarlyEliminationGameRate": 1.0,
+        "maxSinglePlayerEarlyElimShare": 1.0,
+        "maxAvgWaitAfterFirstElimRounds": 4.0
+      },
+      "deckHealth": {
+        "maxManaScrewRate": 0.15,
+        "maxColorScrewRate": 0.10,
+        "recommendedLandMin": 26,
+        "recommendedLandMax": 34,
+        "stuckCardMinGames": 2,
+        "stuckCardMinAvgTurnsHeld": 3.0
+      },
+      "maxGameChangers": -1,
+      "maxPermanentFastMana": -1
+    }
+  },
+  "permanentFastManaWatchlist": [
+    "Ancient Tomb",
+    "Chrome Mox",
+    "Gaea's Cradle",
+    "Gemstone Caverns",
+    "Grim Monolith",
+    "Lion's Eye Diamond",
+    "Mana Vault",
+    "Mox Amber",
+    "Mox Diamond",
+    "Mox Opal",
+    "Serra's Sanctum"
+  ],
+  "gameChangersWatchlist": [
+    "Ad Nauseam",
+    "Ancient Tomb",
+    "Armageddon",
+    "Aura Shards",
+    "Biorhythm",
+    "Bolas's Citadel",
+    "Braids, Cabal Minion",
+    "Chrome Mox",
+    "Coalition Victory",
+    "Consecrated Sphinx",
+    "Crop Rotation",
+    "Cyclonic Rift",
+    "Deflecting Swat",
+    "Demonic Consultation",
+    "Demonic Tutor",
+    "Displacer Kitten",
+    "Drannith Magistrate",
+    "Enlightened Tutor",
+    "Expropriate",
+    "Field of the Dead",
+    "Fierce Guardianship",
+    "Food Chain",
+    "Force of Will",
+    "Gaea's Cradle",
+    "Gamble",
+    "Gemstone Caverns",
+    "Gifts Ungiven",
+    "Glacial Chasm",
+    "Grand Arbiter Augustin IV",
+    "Grim Monolith",
+    "Griselbrand",
+    "Humility",
+    "Imperial Seal",
+    "Intuition",
+    "Jeska's Will",
+    "Jin-Gitaxias, Core Augur",
+    "Kinnan, Bonder Prodigy",
+    "Lion's Eye Diamond",
+    "Mana Drain",
+    "Mana Vault",
+    "Mishra's Workshop",
+    "Mox Amber",
+    "Mox Diamond",
+    "Mox Opal",
+    "Mystical Tutor",
+    "Narset, Parter of Veils",
+    "Natural Order",
+    "Necropotence",
+    "Notion Thief",
+    "Opposition Agent",
+    "Orcish Bowmasters",
+    "Panoptic Mirror",
+    "Rhystic Study",
+    "Seedborn Muse",
+    "Serra's Sanctum",
+    "Smothering Tithe",
+    "Survival of the Fittest",
+    "Sylvan Primordial",
+    "Tainted Pact",
+    "Teferi's Protection",
+    "Thassa's Oracle",
+    "The One Ring",
+    "The Tabernacle at Pendrell Vale",
+    "Trinisphere",
+    "Trouble in Pairs",
+    "Underworld Breach",
+    "Urza, Lord High Artificer",
+    "Vampiric Tutor",
+    "Vorinclex, Voice of Hunger",
+    "Winota, Joiner of Forces",
+    "Worldly Tutor",
+    "Yuriko, the Tiger's Shadow"
+  ]
+}

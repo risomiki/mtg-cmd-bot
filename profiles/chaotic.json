@@ -1,0 +1,23 @@
+{
+  "id": "chaotic",
+  "name": "気まぐれ",
+  "description": "合理性よりもその場のノリや勢いを重視し、予測不能なターゲット選定と展開を行う。",
+  "baseForgeProfile": "Reckless",
+  "personality": {
+    "aggression": 0.72,
+    "stealth": 0.20,
+    "vengefulness": 0.50,
+    "cooperation": 0.25,
+    "randomness": 0.85
+  },
+  "weights": {
+    "threatBoardWeight": 0.75,
+    "threatLifeWeight": 1.0,
+    "grudgeDamageWeight": 14.0,
+    "grudgeRemovalWeight": 55.0,
+    "grudgeDecayPerTurn": 0.75,
+    "leaderFocusBonus": 100.0,
+    "stealthBoardLeadRatio": 1.50,
+    "stealthMinCreatures": 6
+  }
+}
