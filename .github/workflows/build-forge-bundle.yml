@@ -26,6 +26,17 @@ jobs:
       - name: Checkout MtgCmdBot
         uses: actions/checkout@v4
 
+      - name: Checkout upstream Card-Forge/forge at pinned commit
+        shell: bash
+        run: |
+          COMMIT=$(tr -d '[:space:]' < forge-ext/forge-commit.txt)
+          echo "Fetching Card-Forge/forge @ ${COMMIT}"
+          mkdir -p forge
+          git -C forge init
+          git -C forge remote add origin https://github.com/Card-Forge/forge.git
+          git -C forge fetch --depth 1 origin "${COMMIT}"
+          git -C forge checkout FETCH_HEAD
+
       - name: Setup Java 17 (Temurin)
         uses: actions/setup-java@v4
         with:
@@ -37,17 +48,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "20"
-
-      - name: Checkout upstream Card-Forge/forge at pinned commit
-        shell: bash
-        run: |
-          COMMIT=$(tr -d '[:space:]' < forge-ext/forge-commit.txt)
-          echo "Fetching Card-Forge/forge @ ${COMMIT}"
-          mkdir -p forge
-          git -C forge init
-          git -C forge remote add origin https://github.com/Card-Forge/forge.git
-          git -C forge fetch --depth 1 origin "${COMMIT}"
-          git -C forge checkout FETCH_HEAD
 
       - name: Apply MtgCmdBot Forge customizations
         run: node scripts/apply_forge_ext.mjs --forge-dir forge --strict
