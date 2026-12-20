@@ -153,6 +153,12 @@ create policy sim_jobs_delete_own
 
 -- UPDATE は GitHub Actions ワーカー（service_role）とサーバーAPIのみ許可
 
+-- 明示的な最小権限 GRANT（デフォルト権限が絞られた環境向け）
+grant select, insert, update, delete on public.sim_bot_profiles to authenticated;
+grant select, insert, update, delete on public.sim_bot_profiles to service_role;
+grant select, insert, delete on public.sim_jobs to authenticated;
+grant select, insert, update, delete on public.sim_jobs to service_role;
+
 -- 5. 非公開 Storage バケット（sim-artifacts）
 --    格納パス規約: <user_id>/<job_id>/reports/*  および  <user_id>/<job_id>/replays/*
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
