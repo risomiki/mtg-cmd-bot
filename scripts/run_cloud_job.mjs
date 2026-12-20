@@ -66,6 +66,7 @@ function sanitizeErrorMessage(err) {
   return raw
     .replace(/Bearer\s+[A-Za-z0-9._-]+/gi, "Bearer [REDACTED]")
     .replace(/eyJ[A-Za-z0-9._-]{20,}/g, "[REDACTED_JWT]")
+    .replace(/sb_secret_[A-Za-z0-9_-]+/g, "[REDACTED_SECRET_KEY]")
     .slice(0, 500);
 }
 
@@ -120,10 +121,15 @@ function findJavaExe() {
 
 function createSupabaseClient({ url, serviceRoleKey, bucket }) {
   const baseUrl = url.replace(/\/+$/, "");
-  const headers = {
-    apikey: serviceRoleKey,
-    Authorization: `Bearer ${serviceRoleKey}`,
-  };
+  // New Supabase Secret keys (sb_secret_...) use `apikey` header only;
+  // legacy JWT service_role keys (eyJ...) require both `apikey` and `Authorization: Bearer`.
+  const isNewSecretKey = String(serviceRoleKey || "").startsWith("sb_secret_");
+  const headers = isNewSecretKey
+    ? { apikey: serviceRoleKey }
+    : {
+        apikey: serviceRoleKey,
+        Authorization: `Bearer ${serviceRoleKey}`,
+      };
 
   return {
     async getJob(jobId) {
