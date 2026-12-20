@@ -560,14 +560,16 @@ async function main() {
         }
       }
 
+      const m = summary.scorecard?.metrics || {};
       const compactSummary = {
-        totalGames: summary.totalGames ?? config.games,
+        totalGames: summary.meta?.totalGames ?? config.games,
         bracket: config.bracket,
+        bracketName: summary.meta?.bracketName ?? null,
         verdict: summary.scorecard?.verdict ?? null,
         overallScore: summary.scorecard?.overallScore ?? null,
-        avgEndRound: summary.overall?.avgEndRound ?? null,
-        medianEndRound: summary.overall?.medianEndRound ?? null,
-        drawRate: summary.overall?.drawRate ?? null,
+        avgEndRound: m.avgRounds ?? null,
+        medianEndRound: m.medianRounds ?? null,
+        drawRate: m.drawRate ?? null,
       };
 
       await sb.updateJob(jobId, {
