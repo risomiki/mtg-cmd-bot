@@ -22,6 +22,7 @@
  */
 
 import { execFileSync, spawn } from "node:child_process";
+import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -77,6 +78,25 @@ function sanitizeSlug(str, fallback = "item") {
     .replace(/^_+|_+$/g, "")
     .slice(0, 64);
   return s || fallback;
+}
+
+/**
+ * Supabase Storage object keys reject non-ASCII characters (HTTP 400 InvalidKey).
+ * Keep pure ASCII filenames unchanged; convert non-ASCII filenames into a collision-safe ASCII key.
+ */
+function toSafeStorageFileName(fname) {
+  const base = path.basename(String(fname || ""));
+  if (/^[A-Za-z0-9._-]+$/.test(base)) {
+    return base;
+  }
+  const ext = path.extname(base).replace(/[^a-zA-Z0-9.]/g, "").slice(0, 12);
+  const stem = base.slice(0, base.length - path.extname(base).length);
+  const asciiStem = stem
+    .replace(/[^a-zA-Z0-9_-]+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .slice(0, 48);
+  const hash = crypto.createHash("sha1").update(base, "utf8").digest("hex").slice(0, 8);
+  return `${asciiStem ? `${asciiStem}_` : "file_"}${hash}${ext}`;
 }
 
 function findForgeJar() {
@@ -535,7 +555,8 @@ async function main() {
       for (const fname of fs.readdirSync(reportsDir)) {
         const fpath = path.join(reportsDir, fname);
         if (!fs.statSync(fpath).isFile()) continue;
-        const storagePath = `${prefix}/reports/${fname}`;
+        const safeName = toSafeStorageFileName(fname);
+        const storagePath = `${prefix}/reports/${safeName}`;
         await sb.uploadArtifact(storagePath, fs.readFileSync(fpath), contentTypeFor(fname));
         uploadedPaths.push(storagePath);
       }
