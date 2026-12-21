@@ -3,14 +3,17 @@ package forge.ai.commander;
 import forge.ai.ComputerUtil;
 import forge.game.Game;
 import forge.game.card.Card;
+import forge.game.card.CardCollectionView;
 import forge.game.keyword.Keyword;
 import forge.game.phase.PhaseType;
 import forge.game.player.Player;
 import forge.game.player.PlayerCollection;
 import forge.game.spellability.SpellAbility;
+import forge.game.zone.ZoneType;
 import forge.util.MyRandom;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -456,6 +459,141 @@ public final class CommanderThreatEvaluator {
             }
         }
         return (int) Math.round(bonus);
+    }
+
+    /**
+     * Phase B-2: Optional deck-knowledge mulligan override (returns true/false to override, or null to fall back).
+     * Guards against endlessly mulliganing down below 4 cards.
+     */
+    public static Boolean shouldMulliganByDeckParams(
+            final Player ai,
+            final CardCollectionView handList,
+            final int cardsToReturn
+    ) {
+        if (ai == null || handList == null || !BotPersonalityRegistry.hasCustomPersonality(ai)) {
+            return null;
+        }
+        // Avoid over-mulliganing on deep mulligans (London mulligan: cardsToReturn >= 3 means keeping <= 4)
+        if (cardsToReturn >= 3 || handList.isEmpty()) {
+            return null;
+        }
+        final BotPersonality persona = BotPersonalityRegistry.getForPlayer(ai);
+        final Integer minLands = persona.getMulliganMinLands();
+        final Integer maxLands = persona.getMulliganMaxLands();
+        if (minLands == null && maxLands == null) {
+            return null;
+        }
+        int landCount = 0;
+        for (final Card c : handList) {
+            if (c.isLand()) {
+                landCount++;
+            }
+        }
+        final int effectiveMin = minLands != null ? Math.max(0, minLands - (cardsToReturn >= 2 ? 1 : 0)) : 0;
+        final int effectiveMax = maxLands != null ? Math.min(7, maxLands) : 7;
+        final boolean outOfRange = landCount < effectiveMin || landCount > effectiveMax;
+
+        final CommanderMatchContext ctx = CommanderMatchContext.get(ai.getGame());
+        if (ctx != null) {
+            final CommanderMatchContext.DecisionRecord rec = new CommanderMatchContext.DecisionRecord();
+            rec.actor = ai.getName();
+            rec.actorPersonality = persona.id;
+            rec.actionType = outOfRange ? "MULLIGAN_DECK_RULE" : "KEEP_DECK_RULE";
+            rec.reason = outOfRange ? "MULLIGAN_LAND_RANGE" : "KEEP_LAND_RANGE";
+            rec.summary = ai.getName() + " (" + persona.name + ") "
+                    + (outOfRange ? "mulliganed" : "kept")
+                    + " hand (" + landCount + " lands, range " + effectiveMin + "-" + effectiveMax + ")";
+            rec.metrics.put("landCount", landCount);
+            rec.metrics.put("minLands", effectiveMin);
+            rec.metrics.put("maxLands", effectiveMax);
+            rec.metrics.put("cardsToReturn", cardsToReturn);
+            ctx.recordDecisionOncePerTurn("MULLIGAN:" + ai.getName() + ":" + cardsToReturn, rec);
+        }
+        return outOfRange;
+    }
+
+    /**
+     * Phase B-2: Adjusts DestroyAllAi's board wipe evaluation threshold based on deckParams.boardWipeThreshold
+     * (0.0..5.0, baseline 2.0 -> 1.0x). Lower fires wipes sooner; higher holds them longer.
+     */
+    public static int adjustBoardWipeThreshold(final Player ai, final int baseThreshold) {
+        if (ai == null || !BotPersonalityRegistry.hasCustomPersonality(ai)) {
+            return baseThreshold;
+        }
+        final BotPersonality persona = BotPersonalityRegistry.getForPlayer(ai);
+        final Double raw = persona.getBoardWipeThreshold();
+        if (raw == null) {
+            return baseThreshold;
+        }
+        // Map 0.0 -> 0.5x, 2.0 -> 1.0x, 5.0 -> 1.75x
+        final double mult = Math.max(0.5, Math.min(1.75, 0.5 + raw * 0.25));
+        return Math.max(20, (int) Math.round(baseThreshold * mult));
+    }
+
+    /**
+     * Phase B-2: Nudges commander cast / recast choice using deckParams.commanderCastPriority (0.0..2.0, default 1.0).
+     * - >= 1.25: prefer casting a commander spell from command zone if available in saList.
+     * - <= 0.70: when commander tax is high (castCount >= 2), prefer another non-commander play if available.
+     */
+    public static SpellAbility adjustCommanderCastChoice(
+            final Player ai,
+            final List<SpellAbility> saList,
+            final SpellAbility chosenSa
+    ) {
+        if (ai == null || saList == null || saList.isEmpty() || !BotPersonalityRegistry.hasCustomPersonality(ai)) {
+            return chosenSa;
+        }
+        final BotPersonality persona = BotPersonalityRegistry.getForPlayer(ai);
+        final double priority = persona.getCommanderCastPriority();
+        if (priority > 0.70 && priority < 1.25) {
+            return chosenSa;
+        }
+
+        // High priority: prefer casting commander from command zone when available
+        if (priority >= 1.25) {
+            if (chosenSa != null && isCommanderCastFromCommandZone(chosenSa)) {
+                return chosenSa;
+            }
+            for (final SpellAbility sa : saList) {
+                if (isCommanderCastFromCommandZone(sa)) {
+                    final CommanderMatchContext ctx = CommanderMatchContext.get(ai.getGame());
+                    if (ctx != null) {
+                        final CommanderMatchContext.DecisionRecord rec = new CommanderMatchContext.DecisionRecord();
+                        rec.actor = ai.getName();
+                        rec.actorPersonality = persona.id;
+                        rec.actionType = "COMMANDER_PRIORITY_CAST";
+                        rec.cardName = sa.getHostCard().getName();
+                        rec.reason = "HIGHEST_THREAT";
+                        rec.summary = ai.getName() + " prioritized casting commander " + sa.getHostCard().getName()
+                                + " (priority=" + round1(priority) + ")";
+                        ctx.recordDecisionOncePerTurn("CMD_PRIO:" + ai.getName(), rec);
+                    }
+                    return sa;
+                }
+            }
+            return chosenSa;
+        }
+
+        // Low priority (<= 0.70): avoid over-paying heavy commander tax (2+ previous casts) if another play exists
+        if (chosenSa != null && isCommanderCastFromCommandZone(chosenSa)) {
+            final int castCount = ai.getCommanderCast(chosenSa.getHostCard());
+            if (castCount >= 2) {
+                for (final SpellAbility alt : saList) {
+                    if (!isCommanderCastFromCommandZone(alt) && alt.isSpell()) {
+                        return alt;
+                    }
+                }
+            }
+        }
+        return chosenSa;
+    }
+
+    private static boolean isCommanderCastFromCommandZone(final SpellAbility sa) {
+        if (sa == null || !sa.isSpell()) {
+            return false;
+        }
+        final Card host = sa.getHostCard();
+        return host != null && host.isCommander() && host.getZone() != null && host.getZone().is(ZoneType.Command);
     }
 
     private static String classifyReason(final ThreatBreakdown tb, final boolean isLeader) {

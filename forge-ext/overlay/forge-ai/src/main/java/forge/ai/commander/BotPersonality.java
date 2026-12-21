@@ -23,6 +23,8 @@ public class BotPersonality {
         public Double earlyAggression = null;
         public Double midAggression = null;
         public Double lateAggression = null;
+        public Double mulliganMinLands = null;
+        public Double mulliganMaxLands = null;
         public Double commanderCastPriority = null;
         public Double boardWipeThreshold = null;
         /** Optional card name (lower-case or exact) -> importance bonus weight (-20..50). */
@@ -139,6 +141,54 @@ public class BotPersonality {
             return 0.0;
         }
         return Math.max(-20.0, Math.min(50.0, val));
+    }
+
+    /** Returns optional mulligan min lands (0..6) or null if unset. */
+    public Integer getMulliganMinLands() {
+        if (deckParams == null || deckParams.mulliganMinLands == null) {
+            return null;
+        }
+        final double v = deckParams.mulliganMinLands;
+        if (Double.isNaN(v) || Double.isInfinite(v)) {
+            return null;
+        }
+        return Math.max(0, Math.min(6, (int) Math.round(v)));
+    }
+
+    /** Returns optional mulligan max lands (1..7) or null if unset. */
+    public Integer getMulliganMaxLands() {
+        if (deckParams == null || deckParams.mulliganMaxLands == null) {
+            return null;
+        }
+        final double v = deckParams.mulliganMaxLands;
+        if (Double.isNaN(v) || Double.isInfinite(v)) {
+            return null;
+        }
+        return Math.max(1, Math.min(7, (int) Math.round(v)));
+    }
+
+    /** Returns optional commander cast priority multiplier (0.0..2.0, default 1.0). */
+    public double getCommanderCastPriority() {
+        if (deckParams == null || deckParams.commanderCastPriority == null) {
+            return 1.0;
+        }
+        final double v = deckParams.commanderCastPriority;
+        if (Double.isNaN(v) || Double.isInfinite(v)) {
+            return 1.0;
+        }
+        return Math.max(0.0, Math.min(2.0, v));
+    }
+
+    /** Returns optional board wipe threshold (0.0..5.0, baseline 2.0) or null if unset. */
+    public Double getBoardWipeThreshold() {
+        if (deckParams == null || deckParams.boardWipeThreshold == null) {
+            return null;
+        }
+        final double v = deckParams.boardWipeThreshold;
+        if (Double.isNaN(v) || Double.isInfinite(v)) {
+            return null;
+        }
+        return Math.max(0.0, Math.min(5.0, v));
     }
 
     private static double clamp01(final double v) {
