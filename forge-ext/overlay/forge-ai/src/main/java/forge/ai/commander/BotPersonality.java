@@ -1,5 +1,8 @@
 package forge.ai.commander;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
+
 /**
  * External JSON-configurable personality parameters for Commander AI bots.
  */
@@ -10,6 +13,21 @@ public class BotPersonality {
     public String baseForgeProfile = "Default";
     public PersonalityParams personality = new PersonalityParams();
     public WeightParams weights = new WeightParams();
+    /** Optional Phase B experience map: lower-case commander English name -> threat bias (-30..+50). */
+    public Map<String, Double> commanderThreatBias = new LinkedHashMap<>();
+    /** Optional Phase B deck-specific heuristic parameters. */
+    public DeckParams deckParams = null;
+
+    public static class DeckParams {
+        /** Phase aggression multipliers (0.0..2.0, default 1.0). */
+        public Double earlyAggression = null;
+        public Double midAggression = null;
+        public Double lateAggression = null;
+        public Double commanderCastPriority = null;
+        public Double boardWipeThreshold = null;
+        /** Optional card name (lower-case or exact) -> importance bonus weight (-20..50). */
+        public Map<String, Double> cardImportanceWeights = new LinkedHashMap<>();
+    }
 
     public static class PersonalityParams {
         /** 0.0 (defensive) to 1.0 (very aggressive). */
@@ -71,6 +89,56 @@ public class BotPersonality {
 
     public double getRandomness() {
         return clamp01(getPersonality().randomness);
+    }
+
+    /** Returns learned threat bias (-30..+50) for the given commander English name. */
+    public double getCommanderThreatBias(final String commanderName) {
+        if (commanderName == null || commanderThreatBias == null || commanderThreatBias.isEmpty()) {
+            return 0.0;
+        }
+        final String trimmed = commanderName.trim();
+        Double val = commanderThreatBias.get(trimmed.toLowerCase());
+        if (val == null) {
+            val = commanderThreatBias.get(trimmed);
+        }
+        if (val == null && trimmed.contains(" // ")) {
+            val = commanderThreatBias.get(trimmed.split(" // ")[0].trim().toLowerCase());
+        }
+        if (val == null || val.isNaN() || val.isInfinite()) {
+            return 0.0;
+        }
+        return Math.max(-30.0, Math.min(50.0, val));
+    }
+
+    /** Returns phase aggression multiplier (0.5..1.5 clamped around 1.0) for the current round. */
+    public double getPhaseAggressionMultiplier(final int round) {
+        if (deckParams == null) {
+            return 1.0;
+        }
+        final Double raw = round <= 3
+                ? deckParams.earlyAggression
+                : (round <= 6 ? deckParams.midAggression : deckParams.lateAggression);
+        if (raw == null || raw.isNaN() || raw.isInfinite()) {
+            return 1.0;
+        }
+        return Math.max(0.0, Math.min(2.0, raw));
+    }
+
+    /** Returns optional card importance weight (-20..50) from deck knowledge. */
+    public double getCardImportanceWeight(final String cardName) {
+        if (cardName == null || deckParams == null || deckParams.cardImportanceWeights == null
+                || deckParams.cardImportanceWeights.isEmpty()) {
+            return 0.0;
+        }
+        final String trimmed = cardName.trim();
+        Double val = deckParams.cardImportanceWeights.get(trimmed.toLowerCase());
+        if (val == null) {
+            val = deckParams.cardImportanceWeights.get(trimmed);
+        }
+        if (val == null || val.isNaN() || val.isInfinite()) {
+            return 0.0;
+        }
+        return Math.max(-20.0, Math.min(50.0, val));
     }
 
     private static double clamp01(final double v) {

@@ -30,6 +30,7 @@ public final class CommanderThreatEvaluator {
         public double grudgeRaw;
         public double grudgeBonus;
         public double leaderBonus;
+        public double commanderExpBonus;
         public double chaosNoise;
         public double totalScore;
         public String primaryReason;
@@ -42,6 +43,7 @@ public final class CommanderThreatEvaluator {
             m.put("grudgeRaw", round1(grudgeRaw));
             m.put("grudgeBonus", round1(grudgeBonus));
             m.put("leaderBonus", round1(leaderBonus));
+            m.put("commanderExpBonus", round1(commanderExpBonus));
             m.put("chaosNoise", round1(chaosNoise));
             m.put("total", round1(totalScore));
             m.put("primaryReason", primaryReason);
@@ -181,11 +183,18 @@ public final class CommanderThreatEvaluator {
                 tb.leaderBonus = 0.0;
             }
 
+            // Learned experience bias against opponent's commander(s) (Phase B)
+            double cmdExpBias = 0.0;
+            for (final Card oppCmd : opp.getCommanders()) {
+                cmdExpBias += persona.getCommanderThreatBias(oppCmd.getName()) * 2.5;
+            }
+            tb.commanderExpBonus = cmdExpBias;
+
             // Controlled chaos / whimsy (deterministic with Forge's MyRandom seed)
             final double randRange = 240.0 * persona.getRandomness();
             tb.chaosNoise = randRange > 0.0 ? (MyRandom.getRandom().nextDouble() - 0.5) * 2.0 * randRange : 0.0;
 
-            tb.totalScore = tb.weightedBoardScore + tb.lifePressureScore + tb.grudgeBonus + tb.leaderBonus + tb.chaosNoise;
+            tb.totalScore = tb.weightedBoardScore + tb.lifePressureScore + tb.grudgeBonus + tb.leaderBonus + tb.commanderExpBonus + tb.chaosNoise;
             tb.primaryReason = classifyReason(tb, opp.equals(tableLeader));
 
             allBreakdowns.put(opp.getName(), tb.toMetricsMap());
@@ -240,13 +249,18 @@ public final class CommanderThreatEvaluator {
         }
         final BotPersonality persona = BotPersonalityRegistry.getForPlayer(ai);
         final double agg = persona.getAggression();
+        final int turnNum = ai.getGame().getPhaseHandler().getTurn();
+        final int playerCount = Math.max(1, ai.getGame().getPlayers().size());
+        final int approxRound = Math.max(1, (turnNum + playerCount - 1) / playerCount);
+        final double phaseMult = persona.getPhaseAggressionMultiplier(approxRound);
+        final double effectiveAgg = Math.max(0.0, Math.min(1.0, agg * phaseMult));
         int adjusted = baseAggression;
         String shiftReason = null;
 
-        if (agg >= 0.70 && baseAggression >= 1 && baseAggression <= 3 && ai.getLife() > 14) {
+        if (effectiveAgg >= 0.70 && baseAggression >= 1 && baseAggression <= 3 && ai.getLife() > 14) {
             adjusted = Math.min(4, baseAggression + 1);
             shiftReason = "AGGRESSIVE_PUSH";
-        } else if (agg <= 0.30 && baseAggression >= 2 && baseAggression <= 4) {
+        } else if (effectiveAgg <= 0.30 && baseAggression >= 2 && baseAggression <= 4) {
             adjusted = Math.max(1, baseAggression - 1);
             shiftReason = "CAUTIOUS_HOLD";
         }
@@ -342,6 +356,11 @@ public final class CommanderThreatEvaluator {
         if (host == null || !chosenSa.isSpell() || !host.isCreature() || host.isCommander()) {
             return false;
         }
+        final BotPersonality personaCheck = BotPersonalityRegistry.getForPlayer(ai);
+        // If deck knowledge marks this creature as a core/important piece (weight >= 20), do not suppress it unless necessary
+        if (personaCheck.getCardImportanceWeight(host.getName()) >= 20.0) {
+            return false;
+        }
         if (host.hasKeyword(Keyword.FLASH) || ai.getLife() < 20) {
             return false;
         }
@@ -426,6 +445,15 @@ public final class CommanderThreatEvaluator {
         final Player leader = findTableLeader(ai, ai.getOpponents());
         if (leader != null && leader.equals(controller)) {
             bonus += (persona.getWeights().leaderFocusBonus * persona.getCooperation()) * 0.35;
+        }
+        // Phase B: learned commander threat bias also nudges removal prioritization
+        for (final Card oppCmd : controller.getCommanders()) {
+            final double bias = persona.getCommanderThreatBias(oppCmd.getName());
+            if (oppCmd.equals(targetCard)) {
+                bonus += bias * 1.2;
+            } else {
+                bonus += bias * 0.4;
+            }
         }
         return (int) Math.round(bonus);
     }

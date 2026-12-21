@@ -57,8 +57,8 @@ public final class BotPersonalityRegistry {
                 if (p.id == null || p.id.isEmpty()) {
                     p.id = baseName;
                 }
-                LOADED_PROFILES.put(p.id.toLowerCase(), p);
                 LOADED_PROFILES.put(baseName.toLowerCase(), p);
+                LOADED_PROFILES.putIfAbsent(p.id.toLowerCase(), p);
                 count++;
             }
         }

@@ -230,6 +230,7 @@ function normalizeConfig(rawConfig) {
       : null;
   const replayGameIndex = Math.max(1, Math.floor(Number(cfg.replayGameIndex) || 1));
   const saveRawLog = Boolean(cfg.saveRawLog);
+  const useKnowledge = cfg.useKnowledge !== false;
 
   return {
     batchName: sanitizeSlug(cfg.batchName, "cloud_batch"),
@@ -241,6 +242,7 @@ function normalizeConfig(rawConfig) {
     seed: Number.isFinite(seed) ? seed : null,
     replayGameIndex,
     saveRawLog,
+    useKnowledge,
     seats: seats.map((s, idx) => ({
       seat: idx + 1,
       bot: sanitizeSlug(s?.bot || DEFAULT_BOTS[idx], DEFAULT_BOTS[idx]),
@@ -248,6 +250,10 @@ function normalizeConfig(rawConfig) {
       presetFile: s?.presetFile ? path.basename(String(s.presetFile)) : null,
       deckContent: typeof s?.deckContent === "string" ? s.deckContent : null,
       deckFileName: sanitizeSlug(s?.deckFileName || `seat_${idx + 1}`, `seat_${idx + 1}`),
+      knowledge:
+        s?.knowledge && typeof s.knowledge === "object"
+          ? s.knowledge
+          : null,
     })),
     profilesOverride:
       cfg.profilesOverride && typeof cfg.profilesOverride === "object"
@@ -284,6 +290,45 @@ function prepareWorkDir(jobId, config) {
     }
   }
 
+  // Phase B: Materialize per-seat profile JSON with learned commanderThreatBias & deckParams
+  // Keeps original persona `id` so batch reports and stats aggregate cleanly by base personality.
+  const seatBotSpecs = [];
+  for (const seat of config.seats) {
+    const k = config.useKnowledge ? seat.knowledge : null;
+    const hasCmdBias =
+      k &&
+      k.commanderThreatBias &&
+      typeof k.commanderThreatBias === "object" &&
+      Object.keys(k.commanderThreatBias).length > 0;
+    const hasDeckParams =
+      k && k.deckParams && typeof k.deckParams === "object" && Object.keys(k.deckParams).length > 0;
+
+    if (!hasCmdBias && !hasDeckParams) {
+      seatBotSpecs.push(seat.bot);
+      continue;
+    }
+
+    const basePath = path.join(profilesDir, `${seat.bot}.json`);
+    let baseObj = { id: seat.bot };
+    if (fs.existsSync(basePath)) {
+      try {
+        baseObj = JSON.parse(fs.readFileSync(basePath, "utf8"));
+      } catch {
+        baseObj = { id: seat.bot };
+      }
+    }
+
+    const merged = {
+      ...baseObj,
+      id: baseObj.id || seat.bot,
+      ...(hasCmdBias ? { commanderThreatBias: k.commanderThreatBias } : {}),
+      ...(hasDeckParams ? { deckParams: k.deckParams } : {}),
+    };
+    const specName = `seat${seat.seat}_${seat.bot}`;
+    fs.writeFileSync(path.join(profilesDir, `${specName}.json`), JSON.stringify(merged, null, 2), "utf8");
+    seatBotSpecs.push(specName);
+  }
+
   // Materialize each seat's .dck file inside temp workDir (never logged to stdout)
   const deckFiles = [];
   for (const seat of config.seats) {
@@ -304,7 +349,7 @@ function prepareWorkDir(jobId, config) {
     deckFiles.push(targetFile);
   }
 
-  return { workDir, decksDir, profilesDir, logsDir, reportsDir, deckFiles };
+  return { workDir, decksDir, profilesDir, logsDir, reportsDir, deckFiles, seatBotSpecs };
 }
 
 function rotateArray(arr, offset) {
@@ -436,7 +481,7 @@ async function main() {
 
     const prepared = prepareWorkDir(jobId, config);
     workDir = prepared.workDir;
-    const { decksDir, profilesDir, logsDir, reportsDir, deckFiles } = prepared;
+    const { decksDir, profilesDir, logsDir, reportsDir, deckFiles, seatBotSpecs } = prepared;
 
     // 1. Run Forge simulation(s) (or reuse --raw-log during --dry-run --skip-sim)
     const jsonLogFiles = [];
@@ -450,7 +495,7 @@ async function main() {
       const javaExe = findJavaExe();
       const jarPath = findForgeJar();
       const guiDir = findForgeGuiDir();
-      const bots = config.seats.map((s) => s.bot);
+      const bots = seatBotSpecs;
       const names = config.seats.map((s) => s.name);
 
       if (config.rotateSeats) {
