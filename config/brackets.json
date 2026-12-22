@@ -1,7 +1,7 @@
 {
-  "schemaVersion": "2.0",
-  "updatedAt": "2026-12-20",
-  "notes": "WotC Commander Brackets 最新改定準拠（1: Exhibition / 2: Battlecruiser / 3: Clash / 4: High-Power / 5: Unlimited、Game Changers上限・永続ファストマナ上限・想定ターン数を反映）",
+  "schemaVersion": "2.1",
+  "updatedAt": "2026-12-22",
+  "notes": "2026-12-14 WotC Commander Brackets 公式改定準拠（1: Exhibition / 2: Battlecruiser / 3: Clash / 4: High-Power / 5: Unlimited、GC 全 59 枚・パーマネントファストマナ全 12 枚・想定ターン数を同期）",
   "defaultBracket": 2,
   "brackets": {
     "1": {
@@ -40,8 +40,8 @@
       "maxPermanentFastMana": 0
     },
     "2": {
-      "name": "Bracket 2 (Battlecruiser / 旧Core・構築済み相当)",
-      "description": "段階的な盤面構築と殴り合い・駆け引きを楽しむカジュアル帯。脱落まで約8ターン前後のセットアップを想定。Game Changers 0枚、2枚コンボ・全体土地破壊禁止。",
+      "name": "Bracket 2 (Battlecruiser / バトルクルーザー)",
+      "description": "長めのターンをかけて段階的に優位を築く昔ながらの統率者戦。焦点の定まったゲームプランを持ちつつ序盤のプレッシャーは低め。脱落まで約8ターン前後を想定。Game Changers 0枚、意図的な2枚コンボ・複数追加ターン・全体土地拒否なし。",
       "rounds": {
         "idealMin": 8,
         "idealMax": 12,
@@ -145,8 +145,8 @@
       "maxPermanentFastMana": 3
     },
     "5": {
-      "name": "Bracket 5 (Unlimited / cEDH)",
-      "description": "競技統率者戦（cEDH）。ターン制限・Game Changers上限・ファストマナ制限なし。",
+      "name": "Bracket 5 (Unlimited / cEDH含む・制限なし)",
+      "description": "cEDHを含むが専用ではない、可能な限り強力なデッキで何よりも勝利を優先する高速・無制限環境。ターン制限・Game Changers上限・ファストマナ制限なし。",
       "rounds": {
         "idealMin": 2,
         "idealMax": 6,
@@ -188,6 +188,7 @@
     "Grim Monolith",
     "Lion's Eye Diamond",
     "Mana Vault",
+    "Mishra's Workshop",
     "Mox Amber",
     "Mox Diamond",
     "Mox Opal",
@@ -196,26 +197,21 @@
   "gameChangersWatchlist": [
     "Ad Nauseam",
     "Ancient Tomb",
-    "Armageddon",
     "Aura Shards",
-    "Biorhythm",
     "Bolas's Citadel",
     "Braids, Cabal Minion",
     "Chrome Mox",
-    "Coalition Victory",
-    "Consecrated Sphinx",
     "Crop Rotation",
     "Cyclonic Rift",
-    "Deflecting Swat",
     "Demonic Consultation",
     "Demonic Tutor",
     "Displacer Kitten",
     "Drannith Magistrate",
     "Enlightened Tutor",
-    "Expropriate",
+    "Entomb",
+    "Farewell",
     "Field of the Dead",
     "Fierce Guardianship",
-    "Food Chain",
     "Force of Will",
     "Gaea's Cradle",
     "Gamble",
@@ -229,8 +225,6 @@
     "Imperial Seal",
     "Intuition",
     "Jeska's Will",
-    "Jin-Gitaxias, Core Augur",
-    "Kinnan, Bonder Prodigy",
     "Lion's Eye Diamond",
     "Mana Drain",
     "Mana Vault",
@@ -245,7 +239,6 @@
     "Notion Thief",
     "Opposition Agent",
     "Orcish Bowmasters",
-    "Panoptic Mirror",
     "Rhystic Study",
     "Seedborn Muse",
     "Serra's Sanctum",
@@ -254,17 +247,12 @@
     "Sylvan Primordial",
     "Tainted Pact",
     "Teferi's Protection",
+    "Tergrid, God of Fright",
     "Thassa's Oracle",
     "The One Ring",
     "The Tabernacle at Pendrell Vale",
-    "Trinisphere",
-    "Trouble in Pairs",
     "Underworld Breach",
-    "Urza, Lord High Artificer",
     "Vampiric Tutor",
-    "Vorinclex, Voice of Hunger",
-    "Winota, Joiner of Forces",
-    "Worldly Tutor",
-    "Yuriko, the Tiger's Shadow"
+    "Worldly Tutor"
   ]
 }
